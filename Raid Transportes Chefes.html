@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Registo de Objetivos</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 1.5rem 1rem;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 { font-size: 1.5rem; color: var(--accent); }
+
+    header a {
+      color: var(--text);
+      text-decoration: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 { font-size: 1.15rem; margin-bottom: 1rem; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select, input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+
+    .actions {
+      margin-top: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1.4rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 0.35rem 0.7rem;
+      font-size: 0.8rem;
+    }
+
+    .btn-clear {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-left: auto;
+      font-size: 0.85rem;
+      padding: 0.5rem 0.9rem;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+      margin-right: 0.4rem;
+    }
+
+    .status-dot.online { background: var(--success); }
+
+    .feedback {
+      font-size: 0.9rem;
+      color: var(--success);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feedback.show { opacity: 1; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 480px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.7rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+
+    .badge {
+      display: inline-block;
+      background: #0ea5e922;
+      color: var(--accent);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Painel de Administração</h1>
+        <small style="color: var(--muted);">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">A ligar ao Firebase...</span>
+        </small>
+      </div>
+      <a href="publico.html" target="_blank">Abrir Ecrã Público ↗</a>
+    </header>
+
+    <div class="card">
+      <h2>Registar Novo Objetivo</h2>
+      <form id="objectiveForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="team">Equipa</label>
+            <select id="team" required>
+              <option value="DAH">DAH</option>
+              <option value="MC">MC</option>
+              <option value="MLK">MLK</option>
+              <option value="NA">NA</option>
+              <option value="NAP">NAP</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="challenge">Número do Desafio</label>
+            <select id="challenge" required>
+              <option value="1">Desafio 1</option>
+              <option value="2">Desafio 2</option>
+              <option value="3">Desafio 3</option>
+              <option value="4">Desafio 4</option>
+              <option value="5">Desafio 5</option>
+              <option value="6">Desafio 6</option>
+              <option value="7">Desafio 7</option>
+              <option value="8">Desafio 8</option>
+              <option value="9">Desafio 9</option>
+              <option value="10">Desafio 10</option>
+              <option value="11">Desafio 11</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="location">Local</label>
+            <select id="location" required>
+              <option value="Elevador da Glória">Elevador da Glória</option>
+              <option value="Aeroporto">Aeroporto</option>
+              <option value="Castelo de São Jorge">Castelo de São Jorge</option>
+              <option value="Padrão dos Descobrimentos">Padrão dos Descobrimentos</option>
+              <option value="Estádio da Luz">Estádio da Luz</option>
+              <option value="Estádio de Alvalade">Estádio de Alvalade</option>
+              <option value="Estádio do Restelo">Estádio do Restelo</option>
+              <option value="MEO Arena">MEO Arena</option>
+              <option value="Wonderland">Wonderland</option>
+              <option value="Praça do Rossio">Praça do Rossio</option>
+              <option value="Avenida da Igreja">Avenida da Igreja</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="points">Pontos</label>
+            <input type="number" id="points" placeholder="Ex: 100" required step="1">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary">Guardar Objetivo</button>
+          <span id="feedback" class="feedback">✓ Guardado na nuvem!</span>
+          <button type="button" id="clearAllBtn" class="btn-clear">Limpar Tudo</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Histórico de Registos</h2>
+      <div class="table-wrap" id="recordsContainer">
+        <p class="empty">A carregar registos...</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    // COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE
+    const firebaseConfig = {
+        apiKey: "AIzaSyD6nH5VumTx1Y94DhGg7SAW2tVaq_rjp6M",
+  	authDomain: "raid-transportes-2026.firebaseapp.com",
+  	databaseURL: "https://raid-transportes-2026-default-rtdb.europe-west1.firebasedatabase.app",
+  	projectId: "raid-transportes-2026",
+  	storageBucket: "raid-transportes-2026.firebasestorage.app",
+  	messagingSenderId: "9617254065",
+  	appId: "1:9617254065:web:4a572a67a36c44d5476490"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const objetivosRef = ref(db, "objetivos");
+
+    const form = document.getElementById("objectiveForm");
+    const feedback = document.getElementById("feedback");
+    const recordsContainer = document.getElementById("recordsContainer");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    onValue(objetivosRef, (snapshot) => {
+      statusDot.classList.add("online");
+      statusText.textContent = "Ligado em tempo real";
+
+      const data = snapshot.val();
+      if (!data) {
+        recordsContainer.innerHTML = '<p class="empty">Ainda não foram registados objetivos.</p>';
+        return;
+      }
+
+      const records = Object.entries(data).map(([id, val]) => ({ id, ...val })).reverse();
+
+      const rows = records.map(item => `
+        <tr>
+          <td><span class="badge">${item.team}</span></td>
+          <td>Desafio ${item.challenge}</td>
+          <td>${item.location}</td>
+          <td><strong>${item.points} pts</strong></td>
+          <td>
+            <button class="btn-danger" data-id="${item.id}">Remover</button>
+          </td>
+        </tr>
+      `).join("");
+
+      recordsContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Equipa</th>
+              <th>Desafio</th>
+              <th>Local</th>
+              <th>Pontos</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      recordsContainer.querySelectorAll(".btn-danger").forEach(btn => {
+        btn.addEventListener("click", () => {
+          remove(ref(db, `objetivos/${btn.dataset.id}`));
+        });
+      });
+    }, (err) => {
+      statusText.textContent = "Erro ao ligar ao Firebase";
+      console.error(err);
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const newRecord = {
+        team: document.getElementById("team").value,
+        challenge: document.getElementById("challenge").value,
+        location: document.getElementById("location").value,
+        points: Number(document.getElementById("points").value),
+        createdAt: Date.now()
+      };
+
+      try {
+        await push(objetivosRef, newRecord);
+        document.getElementById("points").value = "";
+        feedback.classList.add("show");
+        setTimeout(() => feedback.classList.remove("show"), 2500);
+      } catch (err) {
+        alert("Erro ao guardar no Firebase. Verifica a ligação e o firebaseConfig.");
+        console.error(err);
+      }
+    });
+
+    clearAllBtn.addEventListener("click", async () => {
+      if (confirm("Tens a certeza que queres apagar todos os objetivos registados?")) {
+        await remove(objetivosRef);
+      }
+    });
+  </script>
+</body>
+</html>

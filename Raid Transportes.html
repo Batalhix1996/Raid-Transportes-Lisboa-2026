@@ -1,0 +1,264 @@
+HTML
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ecrã Público — Classificação e Objetivos</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --item-bg: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #facc15;
+      --silver: #cbd5e1;
+      --bronze: #fb923c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 1.25rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    header { text-align: center; }
+
+    header h1 {
+      font-size: 1.85rem;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 0.3rem;
+      font-size: 0.9rem;
+    }
+
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 1024px) {
+      .teams-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .teams-grid { grid-template-columns: 1fr; }
+    }
+
+    .team-col {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .team-header {
+      background: #0ea5e91f;
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem;
+      text-align: center;
+    }
+
+    .team-header h2 { font-size: 1.4rem; letter-spacing: 0.08em; }
+
+    .team-header .total-pts {
+      font-size: 0.9rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+
+    .team-list {
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      min-height: 140px;
+    }
+
+    .obj-card {
+      background: var(--item-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem;
+      font-size: 0.9rem;
+    }
+
+    .obj-card .obj-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.25rem;
+    }
+
+    .obj-card .challenge { font-weight: 700; color: var(--accent); }
+    .obj-card .points { font-weight: 700; color: #4ade80; }
+    .obj-card .location { color: var(--text); font-size: 0.85rem; }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    .leaderboard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-top: auto;
+    }
+
+    .leaderboard h2 {
+      text-align: center;
+      font-size: 1.3rem;
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+
+    .ranking-list {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 900px) {
+      .ranking-list { grid-template-columns: 1fr; }
+    }
+
+    .rank-card {
+      background: var(--item-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      text-align: center;
+    }
+
+    .rank-card.pos-1 { border-color: var(--gold); }
+    .rank-card.pos-2 { border-color: var(--silver); }
+    .rank-card.pos-3 { border-color: var(--bronze); }
+
+    .rank-pos { font-size: 1rem; font-weight: 800; color: var(--muted); }
+    .pos-1 .rank-pos { color: var(--gold); }
+    .pos-2 .rank-pos { color: var(--silver); }
+    .pos-3 .rank-pos { color: var(--bronze); }
+
+    .rank-team { font-size: 1.35rem; font-weight: 800; }
+    .rank-pts { font-size: 0.95rem; color: var(--accent); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Objetivos em Tempo Real</h1>
+    <p id="syncStatus">A sincronizar com o servidor...</p>
+  </header>
+
+  <main class="teams-grid" id="teamsGrid"></main>
+
+  <section class="leaderboard">
+    <h2>Classificação Geral (1.º ao 5.º)</h2>
+    <div class="ranking-list" id="rankingList"></div>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    // COLE AQUI A MESMA CONFIGURAÇÃO DO SEU PROJETO FIREBASE
+    const firebaseConfig = {
+        apiKey: "AIzaSyD6nH5VumTx1Y94DhGg7SAW2tVaq_rjp6M",
+  	authDomain: "raid-transportes-2026.firebaseapp.com",
+  	databaseURL: "https://raid-transportes-2026-default-rtdb.europe-west1.firebasedatabase.app",
+  	projectId: "raid-transportes-2026",
+  	storageBucket: "raid-transportes-2026.firebasestorage.app",
+  	messagingSenderId: "9617254065",
+  	appId: "1:9617254065:web:4a572a67a36c44d5476490"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const objetivosRef = ref(db, "objetivos");
+
+    const TEAMS = ["DAH", "MC", "MLK", "NA", "NAP"];
+    const teamsGrid = document.getElementById("teamsGrid");
+    const rankingList = document.getElementById("rankingList");
+    const syncStatus = document.getElementById("syncStatus");
+
+    function render(records) {
+      const teamData = TEAMS.map(team => {
+        const items = records.filter(r => r.team === team);
+        const totalPoints = items.reduce((sum, r) => sum + Number(r.points || 0), 0);
+        return { team, items, totalPoints };
+      });
+
+      teamsGrid.innerHTML = teamData.map(t => `
+        <div class="team-col">
+          <div class="team-header">
+            <h2>${t.team}</h2>
+            <div class="total-pts">${t.totalPoints} pts</div>
+          </div>
+          <div class="team-list">
+            ${t.items.length === 0
+              ? '<p class="empty-msg">Sem objetivos ainda.</p>'
+              : t.items.map(item => `
+                <div class="obj-card">
+                  <div class="obj-top">
+                    <span class="challenge">Desafio ${item.challenge}</span>
+                    <span class="points">${item.points} pts</span>
+                  </div>
+                  <div class="location">${item.location}</div>
+                </div>
+              `).join("")
+            }
+          </div>
+        </div>
+      `).join("");
+
+      const ranked = [...teamData].sort((a, b) => b.totalPoints - a.totalPoints);
+
+      rankingList.innerHTML = ranked.map((t, index) => {
+        const pos = index + 1;
+        return `
+          <div class="rank-card pos-${pos}">
+            <span class="rank-pos">${pos}.º Lugar</span>
+            <span class="rank-team">${t.team}</span>
+            <span class="rank-pts">${t.totalPoints} pts</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    onValue(objetivosRef, (snapshot) => {
+      syncStatus.textContent = "Acompanha o progresso das equipas em tempo real";
+      const data = snapshot.val();
+      const records = data ? Object.values(data) : [];
+      render(records);
+    }, (err) => {
+      syncStatus.textContent = "Erro ao carregar dados do servidor.";
+      console.error(err);
+    });
+  </script>
+</body>
+</html>
